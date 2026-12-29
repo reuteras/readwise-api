@@ -1,6 +1,7 @@
 """Tests for save_document, token validation, document listing, and error handling in the Readwise API client."""
 
 import os
+import re
 from http import HTTPStatus
 from typing import cast
 from unittest.mock import MagicMock, patch
@@ -753,6 +754,16 @@ class TestSearchDocument:
             mock_get.assert_called_once_with(params={"url": "https://example.com"}, retry_on_429=True)
 
 
+# Rich colours the help when it thinks it writes to a terminal (in GitHub Actions it does, as
+# GITHUB_ACTIONS is set), and the escape codes split strings such as "--location".
+_ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def _plain(output: str) -> str:
+    """Return CLI output without ANSI escape codes."""
+    return _ANSI.sub("", output)
+
+
 class TestCLI:
     """Test cases for CLI commands."""
 
@@ -762,9 +773,9 @@ class TestCLI:
         result = runner.invoke(app, ["list", "--help"])
 
         assert result.exit_code == 0
-        assert "List documents" in result.output
-        assert "--location" in result.output
-        assert "--category" in result.output
+        assert "List documents" in _plain(result.output)
+        assert "--location" in _plain(result.output)
+        assert "--category" in _plain(result.output)
 
     def test_cli_get_help(self) -> None:
         """Test that get command help works."""
@@ -772,7 +783,7 @@ class TestCLI:
         result = runner.invoke(app, ["get", "--help"])
 
         assert result.exit_code == 0
-        assert "Get a single document" in result.output
+        assert "Get a single document" in _plain(result.output)
 
     def test_cli_save_help(self) -> None:
         """Test that save command help works."""
@@ -780,9 +791,9 @@ class TestCLI:
         result = runner.invoke(app, ["save", "--help"])
 
         assert result.exit_code == 0
-        assert "Save a document" in result.output
-        assert "--url" in result.output
-        assert "--html-file" in result.output
+        assert "Save a document" in _plain(result.output)
+        assert "--url" in _plain(result.output)
+        assert "--html-file" in _plain(result.output)
 
     def test_cli_auth_check_help(self) -> None:
         """Test that auth-check command help works."""
@@ -790,7 +801,7 @@ class TestCLI:
         result = runner.invoke(app, ["auth-check", "--help"])
 
         assert result.exit_code == 0
-        assert "Check if the Readwise token is valid" in result.output
+        assert "Check if the Readwise token is valid" in _plain(result.output)
 
     def test_cli_main_help(self) -> None:
         """Test that main CLI help shows all commands."""
@@ -798,10 +809,10 @@ class TestCLI:
         result = runner.invoke(app, ["--help"])
 
         assert result.exit_code == 0
-        assert "list" in result.output
-        assert "get" in result.output
-        assert "save" in result.output
-        assert "auth-check" in result.output
+        assert "list" in _plain(result.output)
+        assert "get" in _plain(result.output)
+        assert "save" in _plain(result.output)
+        assert "auth-check" in _plain(result.output)
 
     def test_cli_list_no_token(self) -> None:
         """Test that CLI commands fail gracefully without token."""
